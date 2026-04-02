@@ -6,7 +6,9 @@ from pydantic import BaseModel
 from parser import PrescriptionParser
 from recursor import DrugExtractor
 from rag import RAGEngine
-
+class ChatRequest(BaseModel):
+    message:str
+    
 # Initialize FastAPI app
 app = FastAPI(
     title="AI Prescription Analyzer",
@@ -68,3 +70,9 @@ def analyze_prescription(input_data: PrescriptionInput):
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+    
+@app.post("/predict")
+def chat(req: ChatRequest):
+    context = req.message  # extend later with history
+    result = rag.run(context)
+    return result

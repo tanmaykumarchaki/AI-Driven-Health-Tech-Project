@@ -3,7 +3,8 @@
 import os
 
 import os
-
+from click import prompt
+from google import genai
 from sentence_transformers import SentenceTransformer
 import faiss
 import numpy as np
@@ -11,11 +12,14 @@ import requests
 import json
 import re
 
+from typer import prompt
+
 
 class RAGEngine:
     def __init__(self, index_path="vectorstore/index.faiss",
                  docs_path="vectorstore/docs.npy",
                  model_name="all-MiniLM-L6-v2"):
+        
 
         self.embedder = SentenceTransformer(model_name)
 
@@ -25,7 +29,7 @@ class RAGEngine:
             )
 
         self.index = faiss.read_index(index_path)
-        
+        self.client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
     # 🔍 Step 1: Embed Query
     
     def embed_query(self, query):
@@ -97,22 +101,16 @@ Return ONLY valid JSON:
     # 🤖 Step 5: Generate Response (Ollama - Mistral)
     def generate(self, prompt):
         try:
-            response = requests.post(
-                "http://localhost:11434/api/generate",
-                json={
-                    "model": "mistral",
-                    "prompt": prompt,
-                    "stream": False
-                },
-                timeout=60
-            )
+            response = self.client.models.generate_content(
+            model="gemini-1.5-flash",
+            contents=prompt)
 
-            output = response.json().get("response", "")
+            return response.text.strip()
 
-            return output.strip()
+ 
 
         except Exception as e:
-            return f"⚠️ LLM Error: {str(e)}"
+            return f"⚠️ Gemini Error: {str(e)}"
 
     # 🧾 Step 6: Ensure JSON Output (VERY IMPORTANT)
     def parse_output(self, raw_output):

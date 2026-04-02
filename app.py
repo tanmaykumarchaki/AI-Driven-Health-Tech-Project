@@ -66,6 +66,37 @@ if uploaded_file:
                 st.error("Failed to analyze prescription")
 
 # -------------------------------
+# 💬 CHAT WITH AI
+# -------------------------------
+st.subheader("💬 Chat with AI")
+
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = []
+
+user_input = st.text_input("Ask something about medicines or health:")
+
+if st.button("Send") and user_input:
+    with st.spinner("Thinking..."):
+
+        response = requests.post(
+            f"{BASE_URL}/chat",
+            json={"message": user_input}
+        )
+
+        if response.status_code == 200:
+            data = response.json()
+
+            st.session_state.chat_history.append({
+                "user": user_input,
+                "bot": data.get("result", {})
+            })
+        else:
+            st.error("Chat failed")
+
+for chat in st.session_state.chat_history:
+    st.markdown(f"**You:** {chat['user']}")
+    st.json(chat["bot"])
+# -------------------------------
 # 🧾 HEALTH INPUT SECTION
 # -------------------------------
 st.subheader("🧾 Your Health Data")
