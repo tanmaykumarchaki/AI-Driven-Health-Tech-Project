@@ -3,103 +3,129 @@
 import streamlit as st
 import requests
 
-# Backend API URL
 BASE_URL = "http://127.0.0.1:8000"
 
-st.set_page_config(page_title="AI Health Risk Predictor", layout="wide")
+st.set_page_config(page_title="AI Health System", layout="wide")
 
 # -------------------------------
-# 🏷️ TITLE
+# 🏷️ HEADER
 # -------------------------------
-
-st.title("🧠 AI Health Risk Predictor")
-st.markdown("Predict future health risks based on your lifestyle")
+st.title("🧠 AI Health Risk & Prescription Analyzer")
 
 # -------------------------------
-# 📥 INPUT SECTION
+# SESSION STATE (for autofill)
 # -------------------------------
+if "age" not in st.session_state:
+    st.session_state.age = 25
+if "weight" not in st.session_state:
+    st.session_state.weight = 60
 
-st.subheader("Enter Your Details")
+# -------------------------------
+# 📄 PRESCRIPTION CHAT SECTION
+# -------------------------------
+st.subheader("💬 Prescription Analyzer")
+
+uploaded_file = st.file_uploader("Upload Prescription", type=["png", "jpg", "jpeg", "pdf"])
+
+if uploaded_file:
+    if st.button("📤 Analyze Prescription"):
+
+        with st.spinner("Reading prescription..."):
+
+            files = {"file": uploaded_file}
+            response = requests.post(f"{BASE_URL}/analyze-prescription", files=files)
+
+            if response.status_code == 200:
+                data = response.json()
+
+                # -------------------------------
+                # 🧾 CHAT OUTPUT
+                # -------------------------------
+                st.markdown("### 🤖 AI Response")
+
+                st.markdown("**Extracted Text:**")
+                st.write(data.get("extracted_text", ""))
+
+                st.markdown("**Insights:**")
+                st.json(data.get("analysis", {}))
+
+                # -------------------------------
+                # ⚡ AUTO-FILL USER DATA
+                # -------------------------------
+                patient = data.get("patient_info", {})
+
+                if "age" in patient:
+                    st.session_state.age = patient["age"]
+
+                if "weight" in patient:
+                    st.session_state.weight = patient["weight"]
+
+                st.success("✅ Fields auto-updated from prescription")
+
+            else:
+                st.error("Failed to analyze prescription")
+
+# -------------------------------
+# 🧾 HEALTH INPUT SECTION
+# -------------------------------
+st.subheader("🧾 Your Health Data")
 
 col1, col2 = st.columns(2)
 
 with col1:
-    age = st.slider("Age", 10, 100, 25)
-    weight = st.number_input("Weight (kg)", 30, 150, 60)
+    age = st.slider("Age", 10, 100, st.session_state.age)
+    weight = st.number_input("Weight (kg)", 30, 150, st.session_state.weight)
     height = st.number_input("Height (cm)", 100, 220, 170)
-    sleep = st.slider("Sleep Hours", 3, 12, 7)
 
 with col2:
+    sleep = st.slider("Sleep Hours", 3, 12, 7)
     steps = st.number_input("Daily Steps", 0, 20000, 5000)
-    stress = st.slider("Stress Level (1-10)", 1, 10, 5)
-    junk_food = st.slider("Junk Food Intake (1-10)", 1, 10, 5)
-    water = st.slider("Water Intake (liters/day)", 1, 6, 2)
+    stress = st.slider("Stress Level", 1, 10, 5)
 
-# BMI Calculation
+# BMI
 bmi = weight / ((height / 100) ** 2)
-st.write(f"**Calculated BMI:** {round(bmi, 2)}")
+st.write(f"**BMI:** {round(bmi, 2)}")
 
 # -------------------------------
-# 🚀 PREDICT BUTTON
+# 🚀 RISK PREDICTION
 # -------------------------------
+if st.button("🔍 Predict Risk"):
 
-if st.button("🔍 Predict Health Risk"):
-    
     payload = {
         "age": age,
         "bmi": bmi,
         "sleep": sleep,
         "steps": steps,
-        "stress": stress,
-        "junk_food": junk_food,
-        "water": water
+        "stress": stress
     }
 
-    with st.spinner("Analyzing your health..."):
-        try:
-            response = requests.post(f"{BASE_URL}/predict", json=payload)
+    with st.spinner("Analyzing health risk..."):
 
-            if response.status_code != 200:
-                st.error("Backend error. Check API.")
-            else:
-                data = response.json()
+        response = requests.post(f"{BASE_URL}/predict", json=payload)
 
-                # -------------------------------
-                # 📊 OUTPUT SECTION
-                # -------------------------------
+        if response.status_code == 200:
+            data = response.json()
 
-                st.subheader("📊 Health Risk Score")
+            st.subheader("📊 Risk Score")
 
-                risk_score = data.get("risk_score", 0)
+            risk = data.get("risk_score", 0)
 
-                st.progress(risk_score / 100)
-                st.write(f"**Risk Score:** {risk_score}%")
+            st.progress(risk / 100)
+            st.metric("Risk %", f"{risk}%")
 
-                # Risk Interpretation
-                if risk_score < 30:
-                    st.success("🟢 Low Risk")
-                elif risk_score < 70:
-                    st.warning("🟡 Moderate Risk")
-                else:
-                    st.error("🔴 High Risk")
+            st.subheader("🧠 Insights")
+            for i in data.get("insights", []):
+                st.write(f"- {i}")
 
-                # -------------------------------
-                # 🧠 INSIGHTS
-                # -------------------------------
+            st.subheader("🧭 Recommendations")
+            for r in data.get("recommendations", []):
+                st.write(f"✔ {r}")
 
-                st.subheader("🧠 Key Insights")
+        else:
+            st.error("Prediction failed")
 
-                for insight in data.get("insights", []):
-                    st.write(f"- {insight}")
-
-                # -------------------------------
-                # 🧭 RECOMMENDATIONS
-                # -------------------------------
-
-                st.subheader("🧭 Recommendations")
-
-                for rec in data.get("recommendations", []):
-                    st.write(f"✔ {rec}")
-
-        except Exception as e:
-            st.error(f"Error: {str(e)}")
+# -------------------------------
+# FOOTER
+# -------------------------------
+st.markdown("---")
+st.caption("⚠️ Not a medical diagnosis tool")
