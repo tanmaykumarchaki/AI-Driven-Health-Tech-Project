@@ -1,5 +1,9 @@
 # rag.py
 
+import os
+
+import os
+
 from sentence_transformers import SentenceTransformer
 import faiss
 import numpy as np
@@ -9,25 +13,21 @@ import re
 
 
 class RAGEngine:
-    def __init__(
-        self,
-        index_path="vectorstore/index.faiss",
-        docs_path="vectorstore/docs.npy",
-        model_name="all-MiniLM-L6-v2"
-    ):
-        """
-        Initialize RAG Engine
-        """
-        # Load embedding model
+    def __init__(self, index_path="vectorstore/index.faiss",
+                 docs_path="vectorstore/docs.npy",
+                 model_name="all-MiniLM-L6-v2"):
+
         self.embedder = SentenceTransformer(model_name)
 
-        # Load FAISS index
+        if not os.path.exists(index_path) or not os.path.exists(docs_path):
+            raise FileNotFoundError(
+                "❌ Vectorstore missing. Run build_vectorstore.py first."
+            )
+
         self.index = faiss.read_index(index_path)
-
-        # Load documents
-        self.docs = np.load(docs_path, allow_pickle=True)
-
+        
     # 🔍 Step 1: Embed Query
+    
     def embed_query(self, query):
         return self.embedder.encode([query])
 
