@@ -10,7 +10,7 @@ st.set_page_config(page_title="AI Health System", layout="wide")
 # -------------------------------
 # 🏷️ HEADER
 # -------------------------------
-st.title("🧠 AI Health Risk & Prescription Analyzer")
+st.title("AI Health Risk & Prescription Analyzer")
 
 # -------------------------------
 # SESSION STATE (for autofill)
